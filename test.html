@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Restaurant Explore</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f8f8f8;
+    }
+    nav {
+      background-color: #222;
+      color: white;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    nav input[type="text"] {
+      padding: 6px;
+      border-radius: 4px;
+      border: none;
+      font-size: 14px;
+    }
+    nav a {
+      color: white;
+      margin-left: 15px;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    nav a:hover {
+      text-decoration: underline;
+    }
+    .page {
+      display: none;
+      padding: 20px;
+    }
+    .page.active {
+      display: block;
+    }
+
+    /* Explore Page Filters */
+    .filters input,
+    .filters select {
+      padding: 8px;
+      margin-right: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    /* New restaurant card style */
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .restaurant-card {
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+      overflow: hidden;
+      transition: box-shadow 0.3s ease;
+    }
+    .restaurant-card:hover {
+      box-shadow: 0 6px 12px rgb(0 0 0 / 0.2);
+    }
+    .restaurant-card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-bottom: 1px solid #ddd;
+    }
+    .restaurant-info {
+      padding: 15px;
+    }
+    .restaurant-info h3 {
+      margin: 0 0 10px;
+    }
+    .stars {
+      color: gold;
+      font-size: 18px;
+      user-select: none;
+    }
+
+    /* Review post style (Home & Profile) */
+    .review-post {
+      width: 400px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 5px rgb(0 0 0 / 0.1);
+      transition: box-shadow 0.3s ease;
+    }
+    .review-post:hover {
+      box-shadow: 0 6px 15px rgb(0 0 0 / 0.15);
+    }
+    .review-post img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .review-post .top {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .review-post .top img {
+      border-radius: 50%;
+      margin-right: 10px;
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+    }
+    .card-content {
+      padding: 10px 15px 15px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    /* Followers / Following list style */
+    .follower-list {
+      display: none;
+      background: #fff;
+      padding: 10px;
+      border: 1px solid #ccc;
+      margin-top: 10px;
+      max-width: 300px;
+      border-radius: 6px;
+      box-shadow: 0 1px 6px rgb(0 0 0 / 0.1);
+    }
+    .follower-list h4 {
+      margin: 5px 0;
+      font-weight: normal;
+    }
+    /* Profile page main container */
+    .profile-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      max-width: 450px;
+      margin: auto;
+    }
+    @media (max-width: 768px) {
+  nav {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  nav input[type="text"] {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .filters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .filters input,
+  .filters select {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  #cards {
+    grid-template-columns: 1fr;
+  }
+
+  .review-post {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 10px;
+  }
+
+  .profile-section {
+    padding: 0 10px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .follower-list {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .top {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .page h1 {
+    font-size: 24px;
+  }
+
+  .card-content p {
+    font-size: 14px;
+  }
+}
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <div>
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="showPage('explore')">Explore</a>
+      <a onclick="showPage('profile')">Profile</a>
+    </div>
+    <input type="text" id="searchInput" placeholder="Search..." onkeyup="applyGlobalSearch()" />
+  </nav>
+
+  <!-- Home Page -->
+  <div id="home" class="page active">
+    <h1>Discover the Best Restaurants with Shareo</h1>
+    <p>Find, review, and explore top-rated restaurants in your area and share it with friends!</p>
+    <div id="home-reviews" style="display: flex; flex-direction: column; align-items: center; gap: 20px; margin-top: 20px;">
+      <!-- Review 1 -->
+      <div class="review-post">
+        <div class="top">
+          <img src="https://media.licdn.com/dms/image/v2/D4D03AQELMY4531YSOw/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1673107337270?e=2147483647&v=beta&t=0MRKGjeb2erlMhp1H-BDdDBXM3oxm42s5PJRCTYt8rc" alt="User Maria" />
+          <strong>aleksandresanikidze</strong>
+        </div>
+        <img src="https://images.squarespace-cdn.com/content/v1/5ccc4ee416713b000154c17c/1556894619727-NOKKNONRM1KY5KS7GMJX/image-asset.jpeg?format=2500w" alt="Italian Food" />
+        <div class="card-content">
+          <p><strong>strada</strong></p>
+          <p><strong>Rating:</strong> ★★★★☆</p>
+          <p>“Amazing pasta and cozy atmosphere. Highly recommended!”</p>
+        </div>
+      </div>
+
+      <!-- Review 2 -->
+      <div class="review-post">
+        <div class="top">
+          <img src="https://i.pinimg.com/736x/b0/bc/6c/b0bc6c776e5b81ceabbc8147a6f913f6.jpg" alt="User Kenji" />
+          <strong>guguna</strong>
+        </div>
+        <img src="https://lh3.googleusercontent.com/gps-cs-s/AC9h4noJFvc54gwbVnCJ3jN97eBL5khoa2hLWIzu1ZDVKtasFGulrGtJpHkIsrVQiJyY3IMOrVDCunS4dOtPrazHGxkexR-TVdbAHIUSneqPFin_3FvlZUD9SsvW0nYA_d5nfFAsmwS7jQ=s1360-w1360-h1020-rw" alt="Sushi Food" />
+        <div class="card-content">
+          <p><strong>firework dadiani</strong></p>
+          <p><strong>Rating:</strong> ★★★★★</p>
+          <p>“Great noodles with good service.”</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explore Page -->
+  <div id="explore" class="page">
+    <h1>Explore Restaurants</h1>
+    <div class="filters">
+      <input type="text" id="exploreSearchInput" placeholder="Search by name..." oninput="applyFilters()" />
+      <select id="categoryFilter" onchange="applyFilters()">
+        <option value="">All Categories</option>
+        <option value="American pizza">American pizza</option>
+        <option value="Italian">Italian</option>
+        <option value="Italian pizza">Italian pizza</option>
+        <option value="Japanese, sushi">Japanese, sushi</option>
+        <option value="cafe">Cafe</option>
+        <option value="Indian">Indian</option>
+        <option value="Chinese, noodles">Chinese, noodles</option>
+        <option value="Steakhouse">Steakhouse</option>
+        <option value="Vegan">Vegan</option>
+      </select>
+      <select id="vibeFilter" onchange="applyFilters()">
+        <option value="">All Vibes</option>
+        <option value="romantic">Romantic</option>
+        <option value="live music">Live Music</option>
+        <option value="old interior">Old Interior</option>
+        <option value="cosy">Cosy</option>
+      </select>
+    </div>
+    <div id="cards"></div>
+  </div>
+
+  <!-- Profile Page -->
+  <div id="profile" class="page">
+     <div class="top">
+          <img src="https://img.a.transfermarkt.technology/portrait/big/546543-1681827179.jpg?lm=1" alt="User Maria" style=" border-radius: 50%;
+      margin-right: 10px;
+      width: 40px;
+      height: 40px;
+      object-fit: cover;" />
+          <strong>Lukachachqana</strong>
+        </div>
+    <p>
+      <span style="cursor:pointer;" onclick="toggleList('followers-list')">
+        <strong>Followers:</strong> 5
+      </span> |
+      <span style="cursor:pointer;" onclick="toggleList('following-list')">
+        <strong>Following:</strong> 2
+      </span>
+    </p>
+
+    <div id="followers-list" class="follower-list">
+      <h4>aleksandresanikidze</h4>
+      <h4>guguna</h4>
+        <h4>user2121</h4>
+    </div>
+    <div id="following-list" class="follower-list">
+   <h4>aleksandresanikidze</h4>
+      <h4>guguna</h4>
+    </div>
+
+    <div class="profile-section">
+      <h2>Top Rated Reviews</h2>
+      <div class="review-post">
+        <div class="top">
+          <img src="https://img.a.transfermarkt.technology/portrait/big/546543-1681827179.jpg?lm=1" alt="User Foodie King" />
+          <strong>Lukachachqana</strong>
+        </div>
+        <img src="https://imageproxy.wolt.com/assets/6732147945d01a14eccab12d" alt="Top Restaurant" />
+        <div class="card-content">
+          <p><strong>Napoli</strong></p>
+          <p><strong>Rating:</strong> ★★★★★</p>
+          <p>“An incredible dining experience with 5-star service.”</p>
+        </div>
+      </div>
+
+      <h2>Newest Reviews</h2>
+      <div class="review-post">
+        <div class="top">
+          <img src="https://img.a.transfermarkt.technology/portrait/big/546543-1681827179.jpg?lm=1" alt="User Vegan Lover" />
+          <strong>Lukachachqana</strong>
+        </div>
+        <img src="https://imageproxy.wolt.com/assets/67332fbba7cc62434f9d8850" alt="New Restaurant" />
+        <div class="card-content">
+          <p><strong>Kiwi Vegan Cafe</strong></p>
+          <p><strong>Rating:</strong> ★★★★☆</p>
+          <p>“Fresh, vibrant dishes with a creative twist.”</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const allRestaurants = [
+      { name:"Chicago style", address:"23 Bakhtrioni street", image:"https://imageproxy.wolt.com/assets/67934b5f69d4c47b6d1671c2", category:"American pizza", vibe:"cosy", reviews:[4,5], friendReviews:[5,4,5] },
+      { name:"Ratto Bistró", address:"9 Vukol Beridze St", image:"https://imageproxy.wolt.com/assets/673208f15521ce1fc3441d25", category:"Italian", vibe:"romantic", reviews:[5,4], friendReviews:[3,4] },
+      { name:"Napoli", address:"10 Marijani Street", image:"https://imageproxy.wolt.com/assets/6732147945d01a14eccab12d", category:"Italian pizza", vibe:"old interior", reviews:[3,4], friendReviews:[] },
+      { name:"umami asian fusion", address:"1, Republic square", image:"https://imageproxy.wolt.com/assets/673217c73d24eb624155f43a", category:"Japanese, sushi", vibe:"romantic", reviews:[5,4], friendReviews:[5,5] },
+      { name:"strada", address:"7 sandro euli", image:"https://scontent.fkut1-1.fna.fbcdn.net/v/t39.30808-6/340931805_170411608876678_345741573266076459_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=uwZ2DWRlLF0Q7kNvwHs8qt4&_nc_oc=AdkNq9fwKZGtW7ojrAg7PdAHAR95iuFkGVPW2AnTW5OIZ5abh6bDS_uliJUeFgkz-gi4FSfN-fZZAdl4uQBOPjAx&_nc_zt=23&_nc_ht=scontent.fkut1-1.fna&_nc_gid=PSjCF2RbYtWJycVOeyPQQg&oh=00_AfXwizk8Ge3FkRZhjf_efdPoxfb0ABjRiEWS6b5Lsh0srA&oe=6899687D", category:"cafe", vibe:"live music", reviews:[5,4], friendReviews:[4] },
+      { name:"Khushi Indian Restaurant Pushkini", address:"46 merab kostava", image:"https://imageproxy.wolt.com/assets/67514f429e15e35428dc1de6", category:"cafe", vibe:"old interior", reviews:[], friendReviews:[] },
+      { name:"fire work dadiani", address:"dadiani", image:"https://imageproxy.wolt.com/assets/67332fba29cd4b694e529c02", category:"Chinese, noodles", vibe:"live music", reviews:[4], friendReviews:[5,4] },
+      { name:"asado stakehouse", address:"9 Vakhtang Gorgasali", image:"data:image/png;base64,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", category:"Steakhouse", vibe:"romantic", reviews:[], friendReviews:[5] },
+      { name:"Kiwi Vegan Cafe", address:"6 Ivane Machabeli St", image:"https://imageproxy.wolt.com/assets/67332fbba7cc62434f9d8850", category:"Vegan", vibe:"cosy", reviews:[5], friendReviews:[5,5] }
+    ];
+
+    // Show the page with id, hide others
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const page = document.getElementById(pageId);
+      if (page) page.classList.add('active');
+    }
+
+    // Calculate average rating
+    function averageRating(arr) {
+      if (!arr || arr.length === 0) return 0;
+      const sum = arr.reduce((a,b) => a+b, 0);
+      return sum / arr.length;
+    }
+
+    // Return stars HTML for rating out of 5
+    function starsHTML(rating) {
+      const fullStars = Math.floor(rating);
+      const halfStar = rating - fullStars >= 0.5;
+      let stars = '';
+
+      for (let i = 0; i < fullStars; i++) stars += '★';
+      if (halfStar) stars += '½';
+      while (stars.length < 5) stars += '☆';
+
+      // We replace the half star with full star for simplicity:
+      return `<span class="stars">${stars.replace(/½/, '★')}</span>`;
+    }
+
+    // Render a single restaurant card for Explore
+    function renderCard(restaurant) {
+      const allReviews = [...(restaurant.reviews || []), ...(restaurant.friendReviews || [])];
+      const avg = averageRating(allReviews);
+      const stars = starsHTML(avg);
+
+      return `
+        <div class="restaurant-card">
+          <img src="${restaurant.image}" alt="${restaurant.name}" />
+          <div class="restaurant-info">
+            <h3>${restaurant.name}</h3>
+            <p>${restaurant.address}</p>
+            <p><strong>Category:</strong> ${restaurant.category}</p>
+            <p><strong>Vibe:</strong> ${restaurant.vibe}</p>
+            <p>Rating: ${stars}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Apply filters on Explore page
+    function applyFilters() {
+      const searchText = document.getElementById('exploreSearchInput').value.toLowerCase();
+      const categoryFilter = document.getElementById('categoryFilter').value.toLowerCase();
+      const vibeFilter = document.getElementById('vibeFilter').value.toLowerCase();
+
+      const filtered = allRestaurants.filter(r => {
+        const matchesName = r.name.toLowerCase().includes(searchText);
+        const matchesCategory = categoryFilter === '' || r.category.toLowerCase() === categoryFilter;
+        const matchesVibe = vibeFilter === '' || r.vibe.toLowerCase() === vibeFilter;
+        return matchesName && matchesCategory && matchesVibe;
+      });
+
+      const cardsDiv = document.getElementById('cards');
+      cardsDiv.innerHTML = filtered.map(renderCard).join('');
+    }
+
+    // Global nav search input triggers Explore page and filtering
+    function applyGlobalSearch() {
+      const val = document.getElementById('searchInput').value;
+      document.getElementById('exploreSearchInput').value = val;
+      showPage('explore');
+      applyFilters();
+    }
+
+    // Toggle followers / following lists on Profile page
+    function toggleList(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.style.display === 'block') el.style.display = 'none';
+      else el.style.display = 'block';
+    }
+
+    // Initialize Explore page on load
+    document.addEventListener('DOMContentLoaded', () => {
+      applyFilters();
+    });
+  </script>
+</body>
+</html>
